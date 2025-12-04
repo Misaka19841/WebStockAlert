@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cyberpunk Login</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
+    }
+
+    body {
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 20% 20%, #3b82f6 0, transparent 45%),
+                  radial-gradient(circle at 80% 80%, #ec4899 0, transparent 45%),
+                  #020617;
+      color: #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 背景动态渐变层 */
+    .bg-gradient {
+      position: fixed;
+      inset: -50%;
+      background: conic-gradient(
+        from 180deg,
+        #0ea5e9,
+        #22c55e,
+        #a855f7,
+        #ec4899,
+        #f97316,
+        #0ea5e9
+      );
+      opacity: 0.18;
+      filter: blur(60px);
+      animation: spin 20s linear infinite;
+      z-index: -3;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    /* 纵向流动线条 */
+    .bg-lines {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 1) 0, rgba(15, 23, 42, 1) 100%);
+      background-size: 80px 100%, 100% 100%;
+      mix-blend-mode: screen;
+      animation: moveLines 10s linear infinite;
+      z-index: -2;
+    }
+
+    @keyframes moveLines {
+      from { background-position: 0 0, 0 0; }
+      to   { background-position: -80px 0, 0 0; }
+    }
+
+    /* 扫描线效果 */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 50%,
+        rgba(0, 0, 0, 0.4) 51%
+      );
+      background-size: 100% 4px;
+      opacity: 0.3;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .login-shell {
+      position: relative;
+      width: 360px;
+      max-width: 94vw;
+      padding: 2px;
+      border-radius: 18px;
+      background: linear-gradient(
+        135deg,
+        rgba(56, 189, 248, 0.9),
+        rgba(236, 72, 153, 0.9)
+      );
+      box-shadow:
+        0 0 25px rgba(56, 189, 248, 0.8),
+        0 0 45px rgba(236, 72, 153, 0.6);
+    }
+
+    .login-panel {
+      position: relative;
+      border-radius: 16px;
+      background: radial-gradient(circle at top, #0b1120 0, #020617 55%);
+      padding: 26px 26px 24px;
+      overflow: hidden;
+    }
+
+    /* 内部装饰线框 */
+    .login-panel::before,
+    .login-panel::after {
+      content: "";
+      position: absolute;
+      inset: 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      pointer-events: none;
+    }
+
+    .login-panel::after {
+      inset: 40px 40px auto auto;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 1px solid rgba(59, 130, 246, 0.7);
+      filter: blur(1px);
+      opacity: 0.25;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .logo-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-orb {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 20%, #f9fafb, #22d3ee 40%, #1d4ed8 100%);
+      box-shadow:
+        0 0 20px rgba(56, 189, 248, 0.9),
+        0 0 35px rgba(59, 130, 246, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .logo-text-main {
+      font-size: 15px;
+      font-weight: 600;
+      color: #e5e7eb;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .logo-text-sub {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .status-chip {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.8);
+      color: #7dd3fc;
+      text-shadow: 0 0 8px rgba(8, 47, 73, 0.9);
+      background: linear-gradient(
+        135deg,
+        rgba(15, 23, 42, 0.1),
+        rgba(15, 23, 42, 0.8)
+      );
+      box-shadow: 0 0 10px rgba(8, 47, 73, 0.8);
+    }
+
+    .title {
+      margin-bottom: 16px;
+    }
+
+    .title-main {
+      font-size: 18px;
+      font-weight: 700;
+      color: #f9fafb;
+    }
+
+    .title-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .title-sub span {
+      color: #38bdf8;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 6px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .field-wrapper {
+      position: relative;
+    }
+
+    .field-wrapper input {
+      width: 100%;
+      padding: 10px 12px 10px 32px;
+      border-radius: 999px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.9), #020617);
+      color: #e5e7eb;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, transform 0.1s ease;
+    }
+
+    .field-wrapper input::placeholder {
+      color: #6b7280;
+    }
+
+    .field-wrapper input:focus {
+      border-color: #38bdf8;
+      box-shadow:
+        0 0 0 1px rgba(56, 189, 248, 0.5),
+        0 0 18px rgba(59, 130, 246, 0.8);
+      background: radial-gradient(circle at top, #020617, #020617);
+      transform: translateY(-1px);
+    }
+
+    .field-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      color: #6b7280;
+      pointer-events: none;
+      text-shadow: 0 0 6px rgba(0,0,0,0.8);
+    }
+
+    .login-btn {
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px 0;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      background-image: linear-gradient(135deg, #22d3ee, #6366f1);
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      box-shadow:
+        0 0 20px rgba(94, 234, 212, 0.9),
+        0 0 40px rgba(129, 140, 248, 0.9);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.1s ease;
+    }
+
+    .login-btn:hover {
+      filter: brightness(1.07);
+      box-shadow:
+        0 0 24px rgba(94, 234, 212, 1),
+        0 0 44px rgba(129, 140, 248, 1);
+    }
+
+    .login-btn:active {
+      transform: translateY(1px);
+      box-shadow:
+        0 0 18px rgba(94, 234, 212, 0.8),
+        0 0 30px rgba(129, 140, 248, 0.8);
+    }
+
+    .meta {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #6b7280;
+    }
+
+    .meta span {
+      color: #a855f7;
+    }
+
+    .status-bar {
+      margin-top: 10px;
+      min-height: 16px;
+      font-size: 11px;
+      color: #f97316;
+      text-shadow: 0 0 8px rgba(0,0,0,0.8);
+    }
+
+    .status-bar.ok {
+      color: #4ade80;
+      text-shadow: 0 0 10px rgba(34, 197, 94, 0.9);
+    }
+
+    .status-bar.error {
+      color: #ef4444;
+      text-shadow: 0 0 10px rgba(239, 68, 68, 0.7);
+    }
+
+    .status-bar.connecting {
+      color: #f59e0b;
+      text-shadow: 0 0 10px rgba(245, 158, 11, 0.7);
+    }
+
+    /* 连接状态指示器 */
+    .server-status {
+      margin-top: 8px;
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #6b7280;
+    }
+
+    .status-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #6b7280;
+      transition: background-color 0.3s ease;
+    }
+
+    .status-indicator.connected {
+      background-color: #10b981;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+    }
+
+    .status-indicator.connecting {
+      background-color: #f59e0b;
+      animation: pulse 1.5s infinite;
+    }
+
+    .status-indicator.disconnected {
+      background-color: #ef4444;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* 注册按钮行 */
+    .register-row {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .register-btn {
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(168, 85, 247, 0.7);
+      background: transparent;
+      color: #cbd5f5;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: background 0.1s ease, color 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .register-btn:hover {
+      background: rgba(168, 85, 247, 0.1);
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.8);
+    }
+
+
+    /* 顶部小虚线分割条 */
+    .divider {
+      margin-top: 14px;
+      height: 1px;
+      background-image: linear-gradient(
+        to right,
+        rgba(148,163,184,0.0) 0,
+        rgba(148,163,184,0.7) 15%,
+        rgba(148,163,184,0.1) 50%,
+        rgba(148,163,184,0.7) 85%,
+        rgba(148,163,184,0.0) 100%
+      );
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-gradient"></div>
+  <div class="bg-lines"></div>
+  <div class="scanlines"></div>
+
+  <div class="login-shell">
+    <div class="login-panel">
+      <div class="header">
+        <div class="logo-group">
+          <div class="logo-orb">Δ</div>
+          <div>
+            <div class="logo-text-main">NEON GATE</div>
+            <div class="logo-text-sub">ACCESS NODE · 2077</div>
+          </div>
+        </div>
+        <div class="status-chip">STATUS: ONLINE</div>
+      </div>
+
+      <div class="title">
+        <div class="title-main">登录控制终端</div>
+        <div class="title-sub">
+          输入 <span>邮箱</span> 和 <span>密码</span> 以解锁访问权限。
+        </div>
+      </div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="email">邮箱 / Email</label>
+          <div class="field-wrapper">
+            <span class="field-icon">@</span>
+            <input type="email" id="email" name="email" placeholder="you@example.com" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="password">密码 / Password</label>
+          <div class="field-wrapper">
+            <span class="field-icon">★</span>
+            <input type="password" id="password" name="password" placeholder="输入你的访问密钥" required />
+          </div>
+        </div>
+
+        <button type="submit" class="login-btn">INIT LOGIN</button>
+        <!-- 新增：注册按钮区域 -->
+        <div class="register-row">
+          <span>没有账号？</span>
+          <button type="button" class="register-btn" onclick="location.href='register'">
+            CREATE ACCOUNT
+          </button>
+        </div>
+
+        <!-- 服务器连接状态 -->
+        <div class="server-status">
+          <div class="status-indicator" id="statusIndicator"></div>
+          <span id="connectionStatus">正在连接服务器...</span>
+        </div>
+
+        <div class="meta">
+          <span>CHANNEL: CYBER-LINK</span>
+          <span>ID: NODE-0X21</span>
+        </div>
+
+        <div class="divider"></div>
+
+        <div id="status" class="status-bar"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("loginForm");
+    const statusBar = document.getElementById("status");
+    const statusIndicator = document.getElementById("statusIndicator");
+    const connectionStatus = document.getElementById("connectionStatus");
+
+    let ws = null;
+    let reconnectTimer = null;
+    const WS_URL = 'ws://192.168.111.95:9001';
+
+    // WebSocket连接管理
+    function connectWebSocket() {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        return;
+      }
+
+      updateConnectionStatus('connecting', '正在连接服务器...');
+
+      ws = new WebSocket(WS_URL);
+
+      ws.onopen = function() {
+        console.log('✅ WebSocket连接成功');
+        updateConnectionStatus('connected', '服务器已连接');
+        clearTimeout(reconnectTimer);
+
+        // 心跳检测
+        setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({
+              type: "ping",
+              timestamp: new Date().toISOString()
+            }));
+          }
+        }, 25000);
+      };
+
+      ws.onmessage = function(event) {
+        try {
+          const data = JSON.parse(event.data);
+          console.log('📨 服务器响应:', data);
+
+          if (data.type === 'login_response') {
+            if (data.success) {
+              statusBar.className = 'status-bar ok';
+              statusBar.textContent = `✅ ${data.message}`;
+              
+              // 显示用户信息
+              if (data.balance) {
+                statusBar.textContent += ` | 账户余额: $${data.balance.toFixed(2)}`;
+              }
+              
+              // 3秒后跳转到主页面
+              setTimeout(() => {
+                window.location.href = 'dashboard'; // 主页面
+              }, 3000);
+            } else {
+              statusBar.className = 'status-bar error';
+              statusBar.textContent = `❌ ${data.message}`;
+            }
+          } else if (data.type === 'pong') {
+            console.log('💓 心跳响应');
+          }
+        } catch (e) {
+          console.error('消息解析错误:', e);
+          statusBar.className = 'status-bar error';
+          statusBar.textContent = '❌ 服务器响应格式错误';
+        }
+      };
+
+      ws.onerror = function(error) {
+        console.error('❌ WebSocket错误:', error);
+        updateConnectionStatus('disconnected', '连接错误');
+        statusBar.className = 'status-bar error';
+        statusBar.textContent = '❌ 服务器连接错误';
+      };
+
+      ws.onclose = function() {
+        console.log('🔌 WebSocket连接关闭');
+        updateConnectionStatus('disconnected', '连接已断开');
+        statusBar.className = 'status-bar error';
+        statusBar.textContent = '⚠️ 连接已断开，5秒后重试...';
+
+        // 5秒后自动重连
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(connectWebSocket, 5000);
+      };
+    }
+
+    // 更新连接状态显示
+    function updateConnectionStatus(state, message) {
+      statusIndicator.className = 'status-indicator ' + state;
+      connectionStatus.textContent = message;
+
+      if (state === 'connected') {
+        statusIndicator.style.boxShadow = '0 0 8px rgba(16, 185, 129, 0.8)';
+      } else {
+        statusIndicator.style.boxShadow = 'none';
+      }
+    }
+
+    // 页面加载时连接
+    window.addEventListener('load', function() {
+      connectWebSocket();
+    });
+
+    // 表单提交处理
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      // 检查WebSocket连接
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        statusBar.className = 'status-bar error';
+        statusBar.textContent = '❌ 服务器未连接，请等待连接...';
+        connectWebSocket();
+        return;
+      }
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      // 前端验证
+      if (!email || !password) {
+        statusBar.className = 'status-bar error';
+        statusBar.textContent = '⚠️ 请填写邮箱和密码。';
+        return;
+      }
+
+      if (!email.includes("@") || !email.includes(".")) {
+        statusBar.className = 'status-bar error';
+        statusBar.textContent = '❌ 邮箱格式无效。';
+        return;
+      }
+
+      // 发送登录请求
+      const loginData = {
+        type: "login",
+        email: email,
+        password: password,
+        timestamp: new Date().toISOString()
+      };
+
+      ws.send(JSON.stringify(loginData));
+      statusBar.className = 'status-bar';
+      statusBar.textContent = '⏳ 正在验证登录信息...';
+    });
+
+    // 页面关闭时清理
+    window.addEventListener('beforeunload', function() {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.close();
+      }
+      clearTimeout(reconnectTimer);
+    });
+  </script>
+</body>
+</html>

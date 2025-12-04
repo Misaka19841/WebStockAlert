@@ -1,0 +1,5 @@
+﻿  ApplyRecord.cpp
+C:\Users\shifx\Desktop\WebStockAlert\Client\Client\Mail.h(65,21): error C4996: 'gethostbyname': Use getaddrinfo() or GetAddrInfoW() instead or define _WINSOCK_DEPRECATED_NO_WARNINGS to disable deprecated API warnings
+  (编译源文件“ApplyRecord.cpp”)
+  
+C:\Users\shifx\Desktop\WebStockAlert\Client\Client\ApplyRecord.cpp(76,42): warning C4267: “参数”: 从“size_t”转换到“int”，可能丢失数据

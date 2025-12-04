@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>期货行情监控面板</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+
+    body {
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 0 0, #1e293b 0, transparent 50%),
+                  radial-gradient(circle at 100% 100%, #0f172a 0, transparent 50%),
+                  #020617;
+      color: #e5e7eb;
+    }
+
+    .shell {
+      width: 900px;
+      max-width: 96vw;
+      border-radius: 18px;
+      padding: 2px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.8), rgba(168, 85, 247, 0.8));
+      box-shadow: 0 10px 40px rgba(15, 23, 42, 0.8);
+    }
+
+    .panel {
+      background: rgba(15, 23, 42, 0.96);
+      border-radius: 16px;
+      padding: 18px 20px 18px;
+      backdrop-filter: blur(14px);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .title-main {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .title-sub {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.8);
+      color: #7dd3fc;
+      background: radial-gradient(circle at top, rgba(15,23,42,0.3), rgba(15,23,42,1));
+      box-shadow: 0 0 12px rgba(8, 47, 73, 0.9);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .badge:hover {
+      background: radial-gradient(circle at top, rgba(15,23,42,0.5), rgba(15,23,42,1));
+      box-shadow: 0 0 16px rgba(56, 189, 248, 1);
+    }
+
+    .summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 10px;
+    }
+
+    .summary span.highlight {
+      color: #22c55e;
+    }
+
+    /* 表格容器 - 限制高度并启用滚动 */
+    .table-container {
+      max-height: 620px; /* 20行的高度 */
+      overflow-y: auto;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    /* 自定义滚动条样式 */
+    .table-container::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .table-container::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.3);
+      border-radius: 3px;
+    }
+
+    .table-container::-webkit-scrollbar-thumb {
+      background: linear-gradient(to bottom, rgba(56, 189, 248, 0.8), rgba(168, 85, 247, 0.8));
+      border-radius: 3px;
+    }
+
+    .table-container::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(to bottom, rgba(56, 189, 248, 1), rgba(168, 85, 247, 1));
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      border-spacing: 0;
+      font-size: 13px;
+    }
+
+    thead {
+      background: rgba(15, 23, 42, 0.9);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    th, td {
+      padding: 8px 6px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    th:nth-child(2),
+    td:nth-child(2) {
+      text-align: left;
+    }
+
+    th {
+      color: #9ca3af;
+      font-weight: 500;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.9);
+    }
+
+    tbody tr:nth-child(even) {
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    tbody tr:nth-child(odd) {
+      background: rgba(15, 23, 42, 0.3);
+    }
+
+    tbody tr:hover {
+      background: rgba(30, 64, 175, 0.65);
+    }
+
+    .price-up {
+      color: #f97373;
+    }
+
+    .price-down {
+      color: #4ade80;
+    }
+
+    .price-flat {
+      color: #e5e7eb;
+    }
+
+    .tag {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      color: #e5e7eb;
+    }
+
+    .footer {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #6b7280;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .error-msg {
+      margin-top: 4px;
+      font-size: 11px;
+      color: #f97316;
+      min-height: 14px;
+    }
+
+    /* 添加连接状态样式 */
+    .status-connecting {
+      color: #f59e0b;
+      text-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
+    }
+
+    .status-connected {
+      color: #4ade80;
+      text-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+    }
+
+    .status-disconnected {
+      color: #ef4444;
+      text-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+    }
+
+    .status-indicator {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+      background: #9ca3af;
+    }
+
+    .status-indicator.connected {
+      background: #10b981;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+    }
+
+    .status-indicator.connecting {
+      background: #f59e0b;
+      animation: pulse 1.5s infinite;
+    }
+
+    .status-indicator.disconnected {
+      background: #ef4444;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* 订阅弹窗样式 */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.95));
+      border-radius: 16px;
+      padding: 24px;
+      width: 400px;
+      max-width: 90vw;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      text-align: center;
+      color: #e5e7eb;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 6px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 8px;
+      color: #e5e7eb;
+      font-size: 14px;
+      transition: all 0.3s ease;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .form-row .form-group {
+      flex: 1;
+      margin-bottom: 0;
+    }
+
+    .form-help {
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #a855f7);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0ea5e9, #9333ea);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+    }
+
+    .btn-secondary {
+      background: rgba(55, 65, 81, 0.8);
+      color: #e5e7eb;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(75, 85, 99, 0.8);
+      border-color: #9ca3af;
+    }
+
+    .alert-message {
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-top: 12px;
+      font-size: 12px;
+      display: none;
+    }
+
+    .alert-success {
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      color: #4ade80;
+      display: block;
+    }
+
+    .alert-error {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #f97373;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <!-- 订阅弹窗 -->
+  <div class="modal-overlay" id="alertModal">
+    <div class="modal">
+      <div class="modal-title">📨 订阅价格预警</div>
+      
+      <form id="alertForm">
+        <div class="form-group">
+          <label class="form-label">期货代码 *</label>
+          <input type="text" class="form-input" id="futuresCode" 
+                 placeholder="例如: RB2401、AG2406" required>
+          <div class="form-help">请输入正确的期货合约代码</div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">支撑点</label>
+            <input type="number" class="form-input" id="supportPrice" 
+                   placeholder="价格跌破时报警" step="0.01">
+            <div class="form-help">跌破此价格报警</div>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">压力点</label>
+            <input type="number" class="form-input" id="resistancePrice" 
+                   placeholder="价格突破时报警" step="0.01">
+            <div class="form-help">突破此价格报警</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">接收邮箱 *</label>
+          <input type="email" class="form-input" id="alertEmail" 
+                 placeholder="example@domain.com" required>
+          <div class="form-help">预警信息将发送到此邮箱</div>
+        </div>
+
+        <div id="formMessage" class="alert-message"></div>
+
+        <div class="modal-buttons">
+          <button type="button" class="btn btn-secondary" id="cancelBtn">取消</button>
+          <button type="submit" class="btn btn-primary">订阅预警</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="shell">
+    <div class="panel">
+      <div class="header">
+        <div>
+          <div class="title-main">FUTURES MONITOR</div>
+          <div class="title-sub">期货行情监控 · 实时预警订阅</div>
+        </div>
+        <div class="badge" id="badgeStatus">订阅预警</div>
+      </div>
+
+      <div class="summary">
+        <div>数据源：<span class="highlight">C++内核</span>（SQL持久化存储）</div>
+        <div>最后更新：<span id="lastUpdateTime">--:--:--</span></div>
+      </div>
+
+      <!-- 表格容器 -->
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>合约代码</th>
+              <th>名称</th>
+              <th>最新价</th>
+              <th>涨跌</th>
+              <th>涨跌幅</th>
+              <th>成交量</th>
+              <th>最高</th>
+              <th>最低</th>
+              <th>更新时间</th>
+            </tr>
+          </thead>
+          <tbody id="futuresBody">
+            <!-- JS 动态填充 -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="server-status" style="margin-top: 12px; font-size: 11px; display: flex; align-items: center; gap: 8px; color: #9ca3af;">
+        <div class="status-indicator" id="wsIndicator"></div>
+        <span id="wsStatus">正在连接WebSocket...</span>
+        <span style="margin-left: auto;">数据源：<span id="dataSource">HTTP轮询</span></span>
+      </div>
+
+      <div class="error-msg" id="errorMsg"></div>
+    </div>
+  </div>
+
+<script>
+  const tbody = document.getElementById("futuresBody");
+  const lastUpdateTime = document.getElementById("lastUpdateTime");
+  const errorMsg = document.getElementById("errorMsg");
+  const badgeStatus = document.getElementById("badgeStatus");
+  const wsIndicator = document.getElementById("wsIndicator");
+  const wsStatus = document.getElementById("wsStatus");
+  const dataSource = document.getElementById("dataSource");
+  
+  // 订阅弹窗相关元素
+  const alertModal = document.getElementById("alertModal");
+  const alertForm = document.getElementById("alertForm");
+  const cancelBtn = document.getElementById("cancelBtn");
+  const futuresCodeInput = document.getElementById("futuresCode");
+  const supportPriceInput = document.getElementById("supportPrice");
+  const resistancePriceInput = document.getElementById("resistancePrice");
+  const alertEmailInput = document.getElementById("alertEmail");
+  const formMessage = document.getElementById("formMessage");
+
+  let ws = null;
+  let reconnectTimer = null;
+  const WS_URL = 'ws://192.168.111.95:9001';
+  let useWebSocket = false;
+
+  // 打开订阅弹窗
+  badgeStatus.addEventListener('click', () => {
+    alertModal.classList.add('active');
+  });
+
+  // 关闭弹窗
+  cancelBtn.addEventListener('click', () => {
+    alertModal.classList.remove('active');
+    resetForm();
+  });
+
+  // 点击遮罩层关闭弹窗
+  alertModal.addEventListener('click', (e) => {
+    if (e.target === alertModal) {
+      alertModal.classList.remove('active');
+      resetForm();
+    }
+  });
+
+  // 表单提交
+  alertForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const futuresCode = futuresCodeInput.value.trim().toUpperCase();
+    const supportPrice = supportPriceInput.value ? parseFloat(supportPriceInput.value) : null;
+    const resistancePrice = resistancePriceInput.value ? parseFloat(resistancePriceInput.value) : null;
+    const email = alertEmailInput.value.trim();
+    
+    // 简单验证
+    if (!futuresCode) {
+      showFormMessage('请输入期货代码', 'error');
+      return;
+    }
+    
+    if (!email || !validateEmail(email)) {
+      showFormMessage('请输入有效的邮箱地址', 'error');
+      return;
+    }
+    
+    if (!supportPrice && !resistancePrice) {
+      showFormMessage('请至少填写支撑点或压力点之一', 'error');
+      return;
+    }
+    
+    // 通过WebSocket发送订阅请求
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      showFormMessage('正在提交订阅...', 'success');
+      
+      ws.send(JSON.stringify({
+        type: "subscribe_alert",
+        futures_code: futuresCode,
+        support_price: supportPrice,
+        resistance_price: resistancePrice,
+        email: email,
+        timestamp: new Date().toISOString()
+      }));
+    } else {
+      showFormMessage('WebSocket未连接，请稍后重试', 'error');
+    }
+  });
+
+  // 显示表单消息
+  function showFormMessage(message, type = 'error') {
+    formMessage.textContent = message;
+    formMessage.className = 'alert-message';
+    formMessage.classList.add(`alert-${type}`);
+    formMessage.style.display = 'block';
+    
+    if (type === 'success') {
+      setTimeout(() => {
+        alertModal.classList.remove('active');
+        resetForm();
+      }, 1500);
+    }
+  }
+
+  // 重置表单
+  function resetForm() {
+    futuresCodeInput.value = '';
+    supportPriceInput.value = '';
+    resistancePriceInput.value = '';
+    alertEmailInput.value = '';
+    formMessage.style.display = 'none';
+  }
+
+  // 邮箱验证
+  function validateEmail(email) {
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return re.test(email);
+  }
+
+  // 表格更新函数
+  function formatNumber(num, digits = 2) {
+    return Number(num).toFixed(digits);
+  }
+
+  function formatVolume(v) {
+    if (v >= 1000000) return (v / 1000000).toFixed(2) + "M";
+    if (v >= 10000) return (v / 10000).toFixed(2) + "万";
+    return v.toString();
+  }
+
+  function updateTable(list) {
+    tbody.innerHTML = "";
+
+    list.forEach(item => {
+      const tr = document.createElement("tr");
+
+      const tdSymbol = document.createElement("td");
+      tdSymbol.textContent = item.symbol;
+      tr.appendChild(tdSymbol);
+
+      const tdName = document.createElement("td");
+      tdName.textContent = item.name;
+      tr.appendChild(tdName);
+
+      const tdLast = document.createElement("td");
+      tdLast.textContent = formatNumber(item.last_price);
+      tdLast.className =
+        item.change > 0 ? "price-up" :
+        item.change < 0 ? "price-down" : "price-flat";
+      tr.appendChild(tdLast);
+
+      const tdChange = document.createElement("td");
+      const sign = item.change > 0 ? "+" : "";
+      tdChange.textContent = sign + formatNumber(item.change);
+      tdChange.className = tdLast.className;
+      tr.appendChild(tdChange);
+
+      const tdChangePct = document.createElement("td");
+      const signPct = item.change_pct > 0 ? "+" : "";
+      tdChangePct.textContent = signPct + formatNumber(item.change_pct, 2) + "%";
+      tdChangePct.className = tdLast.className;
+      tr.appendChild(tdChangePct);
+
+      const tdVolume = document.createElement("td");
+      tdVolume.textContent = formatVolume(item.volume);
+      tr.appendChild(tdVolume);
+
+      const tdHigh = document.createElement("td");
+      tdHigh.textContent = formatNumber(item.high);
+      tr.appendChild(tdHigh);
+
+      const tdLow = document.createElement("td");
+      tdLow.textContent = formatNumber(item.low);
+      tr.appendChild(tdLow);
+
+      const tdTime = document.createElement("td");
+      tdTime.textContent = item.timestamp || "-";
+      tr.appendChild(tdTime);
+
+      tbody.appendChild(tr);
+    });
+
+    lastUpdateTime.textContent = new Date().toLocaleTimeString();
+  }
+
+  // WebSocket连接管理
+  function connectWebSocket() {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      return;
+    }
+
+    updateWSStatus('connecting', '正在连接WebSocket...');
+
+    ws = new WebSocket(WS_URL);
+
+    ws.onopen = function() {
+      console.log('✅ WebSocket连接成功');
+      updateWSStatus('connected', 'WebSocket已连接');
+      useWebSocket = true;
+      dataSource.textContent = 'WebSocket实时';
+      clearTimeout(reconnectTimer);
+
+      // 请求期货数据
+      ws.send(JSON.stringify({
+        type: "get_futures",
+        timestamp: new Date().toISOString()
+      }));
+    };
+
+    ws.onmessage = function(event) {
+      try {
+        const data = JSON.parse(event.data);
+        console.log('📨 收到数据:', data.type);
+
+        if (data.type === 'futures_data') {
+          if (data.success) {
+            updateTable(data.data || []);
+            errorMsg.textContent = "";
+            badgeStatus.textContent = "订阅预警";
+          } else {
+            errorMsg.textContent = "数据错误: " + (data.message || "未知错误");
+          }
+        } else if (data.type === 'subscribe_response') {
+          // 处理订阅响应
+          handleSubscribeResponse(data);
+        } else if (data.type === 'alert_triggered') {
+          // 显示预警触发通知
+          showAlertNotification(data);
+        }
+      } catch (e) {
+        console.error('消息解析错误:', e);
+        errorMsg.textContent = '数据格式错误';
+      }
+    };
+
+    ws.onerror = function(error) {
+      console.error('❌ WebSocket错误:', error);
+      updateWSStatus('disconnected', '连接错误');
+      useWebSocket = false;
+      dataSource.textContent = 'HTTP轮询';
+    };
+
+    ws.onclose = function() {
+      console.log('🔌 WebSocket连接关闭');
+      updateWSStatus('disconnected', '连接已断开');
+      useWebSocket = false;
+      dataSource.textContent = 'HTTP轮询';
+      errorMsg.textContent = '⚠️ WebSocket断开，使用HTTP轮询';
+
+      // 5秒后自动重连
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(connectWebSocket, 5000);
+      
+      // 切换到HTTP轮询
+      fetchFuturesHTTP();
+      setInterval(fetchFuturesHTTP, 1000);
+    };
+  }
+
+  // 处理订阅响应
+  function handleSubscribeResponse(data) {
+    if (data.success) {
+      showFormMessage(data.message || '订阅成功！预警邮件将发送到您的邮箱。', 'success');
+    } else {
+      showFormMessage('订阅失败: ' + (data.message || '未知错误'), 'error');
+    }
+  }
+
+  // 显示预警通知
+  function showAlertNotification(data) {
+    // 简单的浏览器通知
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification('期货价格预警', {
+        body: `${data.futures_code} 已触发${data.alert_type}预警，当前价格: ${data.price}`,
+        icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%2338bdf8"><path d="M12 2L1 21h22L12 2zm0 3.8L19.5 19h-15L12 5.8z"/></svg>'
+      });
+    }
+    
+    // 在页面上显示短暂通知
+    const notification = document.createElement('div');
+    notification.style.cssText = `
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.9), rgba(245, 158, 11, 0.9));
+      color: white;
+      padding: 12px 16px;
+      border-radius: 8px;
+      z-index: 10000;
+      font-size: 13px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      animation: slideIn 0.3s ease;
+    `;
+    
+    notification.innerHTML = `
+      <div style="font-weight: bold; margin-bottom: 4px;">🚨 价格预警</div>
+      <div>${data.futures_code} ${data.alert_type === 'support' ? '跌破支撑点' : '突破压力点'}</div>
+      <div style="font-size: 12px; opacity: 0.9;">价格: ${data.price}</div>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+      notification.style.animation = 'slideOut 0.3s ease';
+      setTimeout(() => document.body.removeChild(notification), 300);
+    }, 5000);
+  }
+
+  // 添加CSS动画
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes slideOut {
+      from { transform: translateX(0); opacity: 1; }
+      to { transform: translateX(100%); opacity: 0; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  function updateWSStatus(state, message) {
+    wsIndicator.className = 'status-indicator ' + state;
+    wsStatus.textContent = message;
+  }
+
+  // HTTP备用方式
+  async function fetchFuturesHTTP() {
+    try {
+      const res = await fetch("/api/futures");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+
+      if (!data.ok) {
+        throw new Error(data.message || "后端返回错误");
+      }
+
+      updateTable(data.data || []);
+      errorMsg.textContent = "";
+      badgeStatus.textContent = "订阅预警";
+    } catch (err) {
+      console.error(err);
+      errorMsg.textContent = "无法获取行情数据: " + err.message;
+      badgeStatus.textContent = "DISCONNECTED";
+    }
+  }
+
+  // 请求浏览器通知权限
+  if ('Notification' in window) {
+    Notification.requestPermission();
+  }
+
+  // 页面加载
+  window.addEventListener('load', function() {
+    // 先尝试WebSocket连接
+    connectWebSocket();
+    
+    // 如果WebSocket连接失败，3秒后回退到HTTP
+    setTimeout(() => {
+      if (!useWebSocket) {
+        fetchFuturesHTTP();
+        setInterval(fetchFuturesHTTP, 1000);
+      }
+    }, 3000);
+  });
+
+  // 页面关闭清理
+  window.addEventListener('beforeunload', function() {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.close();
+    }
+    clearTimeout(reconnectTimer);
+  });
+</script>
+</body>
+</html>
